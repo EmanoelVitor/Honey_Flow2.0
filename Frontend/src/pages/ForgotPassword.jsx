@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, ArrowLeft, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import emailjs from '@emailjs/browser';
+import { forgotPassword } from '../services/authServices';
 import '../assets/css/ForgotPassword.css';
 import logoBee from '../assets/img/logo_hf.svg';
 import ToastCenter from '../components/Toast';
@@ -38,32 +38,13 @@ const ForgotPassword = () => {
     setIsLoading(true);
 
     try {
-      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_RECOVERY_ID;
-      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
-      console.log('Tentando enviar e-mail com:', { serviceId, templateId, publicKey: publicKey ? 'PRESENTE' : 'AUSENTE' });
-
-      if (serviceId && templateId && publicKey) {
-        const templateParams = {
-          user_email: email,
-          reset_link: `${window.location.origin}/reset-password` // Ajuste conforme sua rota de reset
-        };
-
-        const result = await emailjs.send(serviceId, templateId, templateParams, publicKey);
-        console.log('Sucesso EmailJS:', result.text);
-      } else {
-        console.warn('Configurações de E-mail ausentes no .env');
-        await new Promise(resolve => setTimeout(resolve, 1500));
-      }
+      await forgotPassword(email);
 
       setIsSubmitted(true);
-      showToast('E-mail enviado! Verifique sua caixa de entrada.', 'success');
-
-      // Não redireciona imediatamente para o usuário ler a mensagem de sucesso
+      showToast('Se o e-mail estiver cadastrado, você receberá as instruções.', 'success');
     } catch (error) {
-      console.error('Erro detalhado EmailJS:', error);
-      showToast(`Erro: ${error.text || 'Falha ao enviar e-mail'}`, 'error');
+      console.error('Erro ao solicitar recuperação:', error);
+      showToast(`Erro: ${error.message || 'Falha ao solicitar recuperação'}`, 'error');
     } finally {
       setIsLoading(false);
     }

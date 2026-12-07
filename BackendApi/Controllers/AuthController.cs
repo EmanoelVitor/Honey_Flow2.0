@@ -29,5 +29,19 @@ namespace BackendApi.Controllers
             return Ok(response);
         }
 
+        [HttpPost("forgot-password")]
+        public async Task<ActionResult> ForgotPassword(ForgotPasswordDTO dto)
+        {
+            var response = await _authInterface.EsqueciSenha(dto);
+            return Ok(response);
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<ActionResult> ResetPassword(ResetPasswordDTO dto)
+        {
+            var response = await _authInterface.RedefinirSenha(dto);
+            return Ok(response);
+        }
+
     }
 }

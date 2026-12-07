@@ -1,4 +1,5 @@
 using BackendApi.Data;
+using BackendApi.Messaging;
 using BackendApi.Services.ApiarioService;
 using BackendApi.Services.AuthService;
 using BackendApi.Services.ColmeiaService;
@@ -25,6 +26,8 @@ builder.Services.AddHttpContextAccessor();
 // -----------------------------------------------------------------------------
 // Serviços próprios da aplicação
 // -----------------------------------------------------------------------------
+// TODO (Pessoa 1): trocar LogEventPublisher pela implementação real com RabbitMQ
+builder.Services.AddSingleton<IEventPublisher, LogEventPublisher>();
 builder.Services.AddScoped<IAuthInterface, AuthService>();
 builder.Services.AddScoped<ISenhaInterface, SenhaService>();
 builder.Services.AddScoped<IApiarioService, ApiarioService>();

@@ -3,6 +3,9 @@ using BackendApi.Dto;
 using BackendApi.Models;
 using BackendApi.Services.SenhaService;
 using BackendApi.Data;
+using BackendApi.Messaging;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace BackendApi.Services.AuthService
 {
@@ -10,10 +13,22 @@ namespace BackendApi.Services.AuthService
     {
         private readonly AppDbContext _context;
         private readonly ISenhaInterface _senhaInterface;
-        public AuthService(AppDbContext context, ISenhaInterface senhaInterface)
+        private readonly IEventPublisher _events;
+        private readonly IConfiguration _config;
+        private readonly ILogger<AuthService> _logger;
+
+        public AuthService(
+            AppDbContext context,
+            ISenhaInterface senhaInterface,
+            IEventPublisher events,
+            IConfiguration config,
+            ILogger<AuthService> logger)
         {
             _context = context;
             _senhaInterface = senhaInterface;
+            _events = events;
+            _config = config;
+            _logger = logger;
         }
         
 
@@ -43,6 +58,17 @@ namespace BackendApi.Services.AuthService
                 };
                 _context.Add(User);
                 await _context.SaveChangesAsync();
+
+                // Evento para o EmailService (boas-vindas). Falha ao publicar não derruba o cadastro.
+                try
+                {
+                    await _events.PublishAsync("user.created",
+                        new UserCreatedEvent(Guid.NewGuid(), User.Id, User.Nome, User.Email, DateTime.UtcNow));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Falha ao publicar user.created");
+                }
 
                 response.Mensage = "Usuário Cadastrado!";
                
@@ -130,6 +156,82 @@ namespace BackendApi.Services.AuthService
             return response;
         }
 
+
+
+        // ---------------------------------------------------------------------
+        // Recuperação de senha
+        // ---------------------------------------------------------------------
+        public async Task<Response<string>> EsqueciSenha(ForgotPasswordDTO dto)
+        {
+            // Sempre a mesma resposta, exista o e-mail ou não (não revela quem é cadastrado)
+            var response = new Response<string>
+            {
+                Status = true,
+                Mensage = "Se o e-mail estiver cadastrado, você receberá as instruções em instantes."
+            };
+
+            try
+            {
+                var user = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email == dto.Email && u.DeletionDate == null);
+
+                if (user == null)
+                    return response;
+
+                var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+                user.PasswordResetTokenHash = HashToken(token);
+                user.PasswordResetExpiresAt = DateTime.UtcNow.AddHours(1);
+                await _context.SaveChangesAsync();
+
+                var frontendUrl = _config["App:FrontendUrl"] ?? "http://localhost:5173";
+                var link = $"{frontendUrl}/reset-password?token={token}";
+
+                await _events.PublishAsync("user.password_reset_requested",
+                    new PasswordResetRequestedEvent(
+                        Guid.NewGuid(), user.Id, user.Nome, user.Email, link, user.PasswordResetExpiresAt.Value));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro no fluxo de recuperação de senha");
+            }
+
+            return response;
+        }
+
+        public async Task<Response<string>> RedefinirSenha(ResetPasswordDTO dto)
+        {
+            var response = new Response<string>();
+
+            var hash = HashToken(dto.Token);
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.PasswordResetTokenHash == hash && u.DeletionDate == null);
+
+            if (user == null || user.PasswordResetExpiresAt == null || user.PasswordResetExpiresAt < DateTime.UtcNow)
+            {
+                response.Status = false;
+                response.Mensage = "Link inválido ou expirado. Solicite uma nova recuperação de senha.";
+                return response;
+            }
+
+            _senhaInterface.CriarSenhaHash(dto.NewPassword, out byte[] senhaHash, out byte[] senhaSalt);
+            user.PasswordHash = senhaHash;
+            user.PasswordSalt = senhaSalt;
+
+            // Token de uso único + desbloqueia a conta
+            user.PasswordResetTokenHash = null;
+            user.PasswordResetExpiresAt = null;
+            user.TentativasLogin = 0;
+            user.LoginBloqueado = null;
+
+            await _context.SaveChangesAsync();
+
+            response.Status = true;
+            response.Mensage = "Senha redefinida com sucesso!";
+            return response;
+        }
+
+        private static string HashToken(string token) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
 
           public bool VerificaCpfJaExiste(UserCriacaoDTO userRegister)
         {

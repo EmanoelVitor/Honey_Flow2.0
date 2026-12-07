@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Lock, Eye, EyeOff, ArrowLeft, CheckCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { resetPassword } from '../services/authServices';
 import '../assets/css/ForgotPassword.css'; // Reusing base container and card styles
 import logoBee from '../assets/img/logo_hf.svg';
 import ToastCenter from '../components/Toast';
 
 const ResetPassword = () => {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const token = searchParams.get('token');
     const [passwords, setPasswords] = useState({
         newPassword: '',
         confirmPassword: ''
@@ -34,14 +37,22 @@ const ResetPassword = () => {
             return;
         }
 
+        if (!token) {
+            showToast('Link inválido. Solicite uma nova recuperação de senha.', 'error');
+            return;
+        }
+
         setIsLoading(true);
 
         try {
-            // Simular atualização no "banco de dados" (localStorage para este protótipo)
-            await new Promise(resolve => setTimeout(resolve, 1500));
+            const response = await resetPassword(token, passwords.newPassword);
 
-            setIsSuccess(true);
-            showToast('Senha redefinida com sucesso!', 'success');
+            if (response?.status === true) {
+                setIsSuccess(true);
+                showToast('Senha redefinida com sucesso!', 'success');
+            } else {
+                showToast(response?.mensage || 'Link inválido ou expirado.', 'error');
+            }
         } catch (error) {
             showToast('Erro ao redefinir senha. Tente novamente.', 'error');
         } finally {
