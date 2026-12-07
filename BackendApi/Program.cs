@@ -26,8 +26,12 @@ builder.Services.AddHttpContextAccessor();
 // -----------------------------------------------------------------------------
 // Serviços próprios da aplicação
 // -----------------------------------------------------------------------------
-// TODO (Pessoa 1): trocar LogEventPublisher pela implementação real com RabbitMQ
-builder.Services.AddSingleton<IEventPublisher, LogEventPublisher>();
+// Se RabbitMq:Host estiver configurado, publica no RabbitMQ; senão, só escreve no log (dev local sem broker)
+builder.Services.Configure<RabbitMqSettings>(builder.Configuration.GetSection("RabbitMq"));
+if (!string.IsNullOrWhiteSpace(builder.Configuration["RabbitMq:Host"]))
+    builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
+else
+    builder.Services.AddSingleton<IEventPublisher, LogEventPublisher>();
 builder.Services.AddScoped<IAuthInterface, AuthService>();
 builder.Services.AddScoped<ISenhaInterface, SenhaService>();
 builder.Services.AddScoped<IApiarioService, ApiarioService>();

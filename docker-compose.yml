@@ -7,11 +7,15 @@ services:
     ports:
       - "8080:80"
     depends_on:
-        sqlserver:
-         condition: service_healthy
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:80
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Port=5672
       - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
 
   frontend:
@@ -37,3 +41,33 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: HoneyFlowRabbit
+    ports:
+      - "5673:5672"     # AMQP
+      - "15673:15672"   # painel: http://localhost:15673 (guest/guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  email-service:
+    build:
+      context: ./EmailService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowEmail
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RabbitMq__Host: rabbitmq
+      Smtp__Host: sandbox.smtp.mailtrap.io
+      Smtp__Port: "2525"
+      Smtp__User: ${MAILTRAP_USER:-}
+      Smtp__Password: ${MAILTRAP_PASS:-}
+      Smtp__From: no-reply@honeyflow.com
