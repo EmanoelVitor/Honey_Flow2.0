@@ -8,6 +8,8 @@ import '../assets/css/Reports.css';
 // Components
 import Navbar from '../components/Navbar';
 import CustomSelect from '../components/CustomSelect';
+import ToastCenter from '../components/Toast';
+import ExportButtons from '../components/ExportButtons';
 import { buscarApiarios, buscarProducaoDoApiario } from '../services/apiarioService';
 
 const ApiaryPerformance = () => {
@@ -26,6 +28,7 @@ const ApiaryPerformance = () => {
     const [year, setYear] = useState(new Date().getFullYear().toString());
     const [month, setMonth] = useState((new Date().getMonth() + 1).toString());
     const [category, setCategory] = useState('producao'); // 'producao', 'produtividade', 'financeiro'
+    const [toast, setToast] = useState(null);
 
     // Carrega apiários da API
     useEffect(() => {
@@ -152,6 +155,13 @@ const ApiaryPerformance = () => {
                             <ArrowLeft size={18} />
                             Voltar
                         </button>
+                        <ExportButtons
+                            tipo="producao"
+                            apiarioId={selectedApiary}
+                            ano={year}
+                            onError={(msg) => setToast({ message: msg, type: 'error' })}
+                            onSuccess={(msg) => setToast({ message: msg, type: 'success' })}
+                        />
                     </div>
                 </div>
 
@@ -290,6 +300,15 @@ const ApiaryPerformance = () => {
                     </ResponsiveContainer>
                 </div >
             </main >
+            {toast && (
+                <div className="toast-center-container">
+                    <ToastCenter
+                        message={toast.message}
+                        type={toast.type}
+                        onClose={() => setToast(null)}
+                    />
+                </div>
+            )}
         </div >
     );
 };

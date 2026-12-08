@@ -14,6 +14,19 @@ services:
       - ASPNETCORE_URLS=http://+:80
       - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
 
+  report-service:
+    build:
+      context: ./ReportService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowReport
+    ports:
+      - "8083:80"   # acesso direto para teste; o frontend usa o API Gateway
+    depends_on:
+      - api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Core__GrpcUrl=http://api:5001   # porta gRPC (HTTP/2) do Core
+
   frontend:
     build:
       context: ./Frontend

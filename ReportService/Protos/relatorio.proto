@@ -1,0 +1,84 @@
+// Contrato gRPC exposto pelo Core (BackendApi) para consultas de relatório.
+// Consumido pelo Report Service. CÓPIA de BackendApi/Protos/relatorio.proto (origem: Core):
+// se mudar aqui, mude lá também.
+//
+// Autenticação: o chamador repassa o JWT do usuário no metadata "authorization: Bearer <token>".
+// O Core valida o token e só devolve dados dos apiários do próprio usuário (mesma regra do REST).
+
+syntax = "proto3";
+
+option csharp_namespace = "HoneyFlow.Grpc.Relatorio";
+
+package honeyflow.relatorio.v1;
+
+service RelatorioCore {
+  // Apiários (ativos e desativados, sem os excluídos) do usuário do token.
+  rpc ListarApiarios (ListarApiariosRequest) returns (ListarApiariosResponse);
+
+  // Resumo de um apiário: dados básicos + produção consolidada (estoque, total produzido, total vendido).
+  rpc ObterResumoApiario (ResumoApiarioRequest) returns (ResumoApiarioResponse);
+
+  // Movimentações de mel com filtros opcionais (apiário, tipo, período).
+  rpc ListarMovimentacoes (ListarMovimentacoesRequest) returns (ListarMovimentacoesResponse);
+}
+
+// Mesmos valores numéricos do enum TipoMovimentoMelEnum do Core.
+enum TipoMovimento {
+  TIPO_MOVIMENTO_TODOS = 0;
+  TIPO_MOVIMENTO_COLHEITA = 1;
+  TIPO_MOVIMENTO_VENDA = 2;
+  TIPO_MOVIMENTO_PERDA = 3;
+  TIPO_MOVIMENTO_DOACAO = 4;
+}
+
+message Apiario {
+  int32 id = 1;
+  string descricao = 2;   // DescricaoLocal ou "Apiário #id"
+  string cidade = 3;
+  string estado = 4;
+  string bioma = 5;
+  string tipo_de_abelha = 6;
+  string tipo_de_mel = 7;
+  bool ativo = 8;
+}
+
+message ListarApiariosRequest {}
+
+message ListarApiariosResponse {
+  repeated Apiario apiarios = 1;
+}
+
+message ResumoApiarioRequest {
+  int32 apiario_id = 1;
+}
+
+message ResumoApiarioResponse {
+  Apiario apiario = 1;
+  double total_produzido_kg = 2;
+  double total_vendido_valor = 3;
+  double estoque_atual_kg = 4;
+  int32 colmeias_ativas = 5;
+}
+
+message ListarMovimentacoesRequest {
+  int32 apiario_id = 1;       // 0 = todos os apiários do usuário
+  TipoMovimento tipo = 2;     // TODOS = sem filtro
+  string data_inicio = 3;     // "yyyy-MM-dd" (opcional, inclusivo)
+  string data_fim = 4;        // "yyyy-MM-dd" (opcional, inclusivo)
+}
+
+message Movimentacao {
+  int32 id = 1;
+  int32 apiario_id = 2;
+  string apiario_descricao = 3;
+  TipoMovimento tipo = 4;
+  double quantidade_kg = 5;
+  double valor = 6;
+  string data = 7;            // "yyyy-MM-dd"
+  string observacao = 8;
+  int32 colmeia_id = 9;       // 0 quando não é colheita
+}
+
+message ListarMovimentacoesResponse {
+  repeated Movimentacao movimentacoes = 1;
+}
