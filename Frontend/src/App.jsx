@@ -16,12 +16,14 @@ import LossReport from './pages/LossReport';
 import UserProfile from './pages/UserProfile';
 import ResetPassword from './pages/ResetPassword';
 import ProtectedRoute from './components/ProtectedRoute';
+import { NotificationProvider } from './context/NotificationContext';
 
 import './assets/css/global.css';
 
 function App() {
   return (
     <Router>
+      <NotificationProvider>
       <Routes>
         {/* Rotas Públicas */}
         <Route path="/" element={<Login />} />
@@ -43,6 +45,7 @@ function App() {
         <Route path="/apiario/:id" element={<ProtectedRoute><ApiaryDetails /></ProtectedRoute>} />
         <Route path="/perfil" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
       </Routes>
+      </NotificationProvider>
     </Router>
   );
 }

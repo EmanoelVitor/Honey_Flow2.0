@@ -1,0 +1,33 @@
+# Trecho para colar no docker-compose.yml da raiz (em "services:").
+# O RabbitMQ é da Pessoa 1: se ele já existir no compose, copie só o bloco "notification".
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: HoneyFlowRabbit
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # painel web (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  notification:
+    build:
+      context: ./NotificationService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowNotification
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      # MESMA chave JWT do Core (AppSettings__Token), senão o WebSocket dá 401
+      - AppSettings__Token=${JWT_KEY}
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__User=guest
+      - RabbitMq__Password=guest
+    # Sem "ports": o frontend chega aqui só pelo Gateway (rota /ws/notifications).
+    # Para testar sem o gateway, descomente:
+    # ports:
+    #   - "8082:80"
