@@ -8,6 +8,7 @@ import Navbar from '../components/Navbar';
 import AddMenu from '../components/AddMenu';
 import '../assets/css/Dashboard.css';
 import HiveMarker from '../components/HiveMarker';
+import HarvestSuggestionCard from '../components/HarvestSuggestionCard';
 
 // Logo
 import logoText from '../assets/img/logo-hf-completo.svg';
@@ -38,6 +39,11 @@ const Dashboard = () => {
 
                 <div className="dashboard-brand-header">
                     <img src={logoText} alt="HoneyFlow" className="brand-logo-large" />
+                </div>
+
+                <div className="section-container">
+                    <div className="section-divider">Clima e Colheita</div>
+                    <HarvestSuggestionCard />
                 </div>
 
                 <div className="section-container">

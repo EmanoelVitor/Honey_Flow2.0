@@ -63,12 +63,12 @@ export const getCurrentUser = () => {
     return decodeJWT(token);
 };
 
-export const apiFetch = async (endpoint, options = {}) => {
+export const apiFetch = async (endpoint, { baseUrl, ...options } = {}) => {
     const token = localStorage.getItem('Token');
 
     // DEBUG: Informações da requisição enviada
     const method = options.method || 'GET';
-    const fullUrl = `${API_BASE_URL}${endpoint}`;
+    const fullUrl = `${baseUrl ?? API_BASE_URL}${endpoint}`;
     
     console.log(`%c[API Request]`, 'color: #3b82f6; font-weight: bold;');
     console.log(`  Method: ${method}`);
