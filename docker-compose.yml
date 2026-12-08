@@ -16,6 +16,7 @@ services:
       - ASPNETCORE_URLS=http://+:80
       - RabbitMq__Host=rabbitmq
       - RabbitMq__Port=5672
+      - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
       - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
 
   frontend:
@@ -71,3 +72,42 @@ services:
       Smtp__User: ${MAILTRAP_USER:-}
       Smtp__Password: ${MAILTRAP_PASS:-}
       Smtp__From: no-reply@honeyflow.com
+
+  audit-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: HoneyFlowAuditDB
+    environment:
+      MSSQL_SA_PASSWORD: ${AUDIT_DB_PASSWORD:-HoneyAudit@123}
+      ACCEPT_EULA: "Y"
+      MSSQL_MEMORY_LIMIT_MB: "1024"
+    ports:
+      - "1434:1433"
+    volumes:
+      - audit-db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -C"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  audit-service:
+    build:
+      context: ./AuditService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowAudit
+    restart: unless-stopped
+    ports:
+      - "8082:80"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      audit-db:
+        condition: service_healthy
+    environment:
+      RabbitMq__Host: rabbitmq
+      ConnectionStrings__AuditDb: Server=audit-db,1433;Database=Honey_flow_Audit_DB;User Id=sa;Password=${AUDIT_DB_PASSWORD:-HoneyAudit@123};TrustServerCertificate=True;
+      AppSettings__Token: ${JWT_KEY:?defina JWT_KEY no arquivo .env}
+
+volumes:
+  audit-db-data:

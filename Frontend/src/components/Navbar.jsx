@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, User } from 'lucide-react';
+import { LogOut, User, ClipboardList } from 'lucide-react';
+import { isAdmin } from '../services/api';
 import '../assets/css/Navbar.css';
 import logo from '../assets/img/logo-hf-lateral.svg';
 import LogoutModal from './LogoutModal';
@@ -32,6 +33,12 @@ const Navbar = () => {
                     <img src={logo} alt="HoneyFlow Logo" className="navbar-logo" />
                 </div>
                 <div className="navbar-actions">
+                    {isAdmin() && (
+                        <button className="navbar-action-btn" onClick={() => navigate('/auditoria')}>
+                            <ClipboardList size={20} />
+                            <span className="action-text">Auditoria</span>
+                        </button>
+                    )}
                     <button className="navbar-action-btn" onClick={() => navigate('/perfil')}>
                         <User size={20} />
                         <span className="action-text">Perfil</span>

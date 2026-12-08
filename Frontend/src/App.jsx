@@ -15,6 +15,7 @@ import ApiaryDetails from './pages/ApiaryDetails';
 import LossReport from './pages/LossReport';
 import UserProfile from './pages/UserProfile';
 import ResetPassword from './pages/ResetPassword';
+import AuditLogs from './pages/AuditLogs';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import './assets/css/global.css';
@@ -42,6 +43,7 @@ function App() {
         <Route path="/desempenho-apiario" element={<ProtectedRoute><ApiaryPerformance /></ProtectedRoute>} />
         <Route path="/apiario/:id" element={<ProtectedRoute><ApiaryDetails /></ProtectedRoute>} />
         <Route path="/perfil" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+        <Route path="/auditoria" element={<ProtectedRoute><AuditLogs /></ProtectedRoute>} />
       </Routes>
     </Router>
   );
