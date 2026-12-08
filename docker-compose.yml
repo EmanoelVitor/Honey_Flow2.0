@@ -1,46 +1,23 @@
+# =============================================================================
+# Honey Flow — arquitetura de microsserviços
+#
+#   Frontend ──REST/WS──> gateway (YARP, :8080)
+#                           ├── /api/**            -> api (Core / BackendApi)
+#                           ├── /api/relatorios/** -> report-service ──gRPC──> api:5001
+#                           ├── /api/clima/**      -> clima-service ──REST──> Open-Meteo
+#                           ├── /api/auditoria/**  -> audit-service
+#                           └── /ws/**             -> notification-service (WebSocket)
+#
+#   api ──RabbitMQ (exchange honeyflow.events)──> email-service, audit-service, notification-service
+#
+# Antes de subir: copie .env.example para .env e preencha JWT_KEY (e Mailtrap, se quiser e-mail real).
+#   docker compose up -d --build
+# =============================================================================
 services:
-  api:
-    build:
-      context: ./BackendApi
-      dockerfile: Dockerfile
-    container_name: HoneyFlorAPI
-    ports:
-      - "8080:80"
-    depends_on:
-      sqlserver:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:80
-      - RabbitMq__Host=rabbitmq
-      - RabbitMq__Port=5672
-      - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
-      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
-    
-  clima-service:
-    build:
-      context: ./ClimaService
-      dockerfile: Dockerfile
-    container_name: HoneyFlowClima
-    ports:
-      - "8084:80"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:80
-      - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
-      
-  frontend:
-    build:
-      context: ./Frontend
-      dockerfile: Dockerfile
-    container_name: HoneyFlorFrontend
-    ports:
-      - "5173:80"
-    depends_on:
-      - api
 
+  # ---------------------------------------------------------------------------
+  # Infraestrutura
+  # ---------------------------------------------------------------------------
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: Honey_flow_DB
@@ -49,7 +26,7 @@ services:
       ACCEPT_EULA: "Y"
     ports:
       - "1433:1433"
-    healthcheck:               
+    healthcheck:
       test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "HoneyFlor@123", "-Q", "SELECT 1", "-C"]
       interval: 10s
       timeout: 5s
@@ -67,6 +44,53 @@ services:
       timeout: 10s
       retries: 10
       start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # Core (BackendApi): REST + publica eventos no RabbitMQ + servidor gRPC
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ./BackendApi
+      dockerfile: Dockerfile
+    container_name: HoneyFlorAPI
+    ports:
+      - "8081:80"     # acesso direto (Swagger: http://localhost:8081/swagger). O frontend usa o gateway
+      - "5001:5001"   # gRPC (só para teste com grpcurl; o Report Service usa a rede interna)
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      # Duas portas no Kestrel: REST (HTTP/1.1) e gRPC (HTTP/2 sem TLS / h2c)
+      - Kestrel__Endpoints__Rest__Url=http://+:80
+      - Kestrel__Endpoints__Grpc__Url=http://+:5001
+      - Kestrel__Endpoints__Grpc__Protocols=Http2
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__Port=5672
+      - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
+
+  # ---------------------------------------------------------------------------
+  # Microsserviços
+  # ---------------------------------------------------------------------------
+  notification-service:
+    build:
+      context: ./NotificationService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowNotification
+    restart: unless-stopped
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      # MESMA chave JWT do Core, senão o WebSocket dá 401
+      - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
+      - RabbitMq__Host=rabbitmq
+      - RabbitMq__User=guest
+      - RabbitMq__Password=guest
+    # Sem "ports": o frontend chega aqui só pelo gateway (rota /ws/notifications)
 
   email-service:
     build:
@@ -110,7 +134,7 @@ services:
     container_name: HoneyFlowAudit
     restart: unless-stopped
     ports:
-      - "8082:80"
+      - "8082:80"   # acesso direto para teste; o frontend usa o gateway
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -120,6 +144,60 @@ services:
       RabbitMq__Host: rabbitmq
       ConnectionStrings__AuditDb: Server=audit-db,1433;Database=Honey_flow_Audit_DB;User Id=sa;Password=${AUDIT_DB_PASSWORD:-HoneyAudit@123};TrustServerCertificate=True;
       AppSettings__Token: ${JWT_KEY:?defina JWT_KEY no arquivo .env}
+
+  report-service:
+    build:
+      context: ./ReportService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowReport
+    ports:
+      - "8083:80"   # acesso direto para teste; o frontend usa o gateway
+    depends_on:
+      - api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Core__GrpcUrl=http://api:5001   # porta gRPC (HTTP/2) do Core
+
+  clima-service:
+    build:
+      context: ./ClimaService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowClima
+    ports:
+      - "8084:80"   # acesso direto para teste; o frontend usa o gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
+
+  # ---------------------------------------------------------------------------
+  # Entrada única + frontend
+  # ---------------------------------------------------------------------------
+  gateway:
+    build:
+      context: ./ApiGateway
+      dockerfile: Dockerfile
+    container_name: HoneyFlowGateway
+    ports:
+      - "8080:80"   # porta única de entrada do frontend (REST + WebSocket)
+    depends_on:
+      - api
+      - report-service
+      - clima-service
+      - audit-service
+      - notification-service
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    container_name: HoneyFlorFrontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - gateway
 
 volumes:
   audit-db-data:

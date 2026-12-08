@@ -1,7 +1,8 @@
 import { apiFetch } from './api';
 
-// URL do Clima Service (microsserviço independente do BackendApi)
-const CLIMA_API_URL = import.meta.env.VITE_CLIMA_API_URL || 'http://localhost:8084';
+// Clima Service: por padrão via API Gateway (rota /api/clima). VITE_CLIMA_API_URL acessa o serviço direto.
+const CLIMA_API_URL =
+    import.meta.env.VITE_CLIMA_API_URL || import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
 /**
  * Busca a previsão e a sugestão de período de colheita para uma coordenada.

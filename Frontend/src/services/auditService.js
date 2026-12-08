@@ -1,5 +1,6 @@
-// O AuditService roda em outra porta (8082). Pode ser trocado com VITE_AUDIT_URL.
-const AUDIT_BASE_URL = import.meta.env.VITE_AUDIT_URL || 'http://localhost:8082';
+// Audit Service: por padrão via API Gateway (rota /api/auditoria). VITE_AUDIT_URL acessa o serviço direto (8082).
+const AUDIT_BASE_URL =
+    import.meta.env.VITE_AUDIT_URL || import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
 export const buscarAuditoria = async ({ userId, tipo, de, ate, page = 1, pageSize = 15 } = {}) => {
     const token = localStorage.getItem('Token');
