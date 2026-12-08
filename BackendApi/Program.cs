@@ -1,4 +1,5 @@
 using BackendApi.Data;
+using BackendApi.GrpcServices;
 using BackendApi.Messaging;
 using BackendApi.Services.ApiarioService;
 using BackendApi.Services.AuthService;
@@ -38,6 +39,15 @@ builder.Services.AddScoped<IApiarioService, ApiarioService>();
 builder.Services.AddScoped<IColmeiaService, ColmeiaService>();
 builder.Services.AddScoped<IProducaoService, ProducaoService>();
 builder.Services.AddScoped<IMovimentacaoService, MovimentacaoService>();
+
+// -----------------------------------------------------------------------------
+// gRPC (consultas para o Report Service)
+// Roda numa porta só HTTP/2 configurada via Kestrel__Endpoints (ver docker-compose).
+// -----------------------------------------------------------------------------
+builder.Services.AddGrpc(options =>
+{
+    options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+});
 
 
 builder.Services.AddCors(options =>
@@ -132,5 +142,7 @@ app.UseAuthentication(); // Primeiro autentica
 app.UseAuthorization();  // Depois autoriza
 
 app.MapControllers();
+app.MapGrpcService<RelatorioGrpcService>();
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "core" }));
 
 app.Run();

@@ -17,6 +17,7 @@ COPY --from=build /app/out .
 
 # Expõe a porta padrão do ASP.NET
 EXPOSE 80
+EXPOSE 5001
 
 # Define o ponto de entrada
 ENTRYPOINT ["dotnet", "BackendApi.dll"]
