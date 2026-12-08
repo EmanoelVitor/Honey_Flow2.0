@@ -6,12 +6,16 @@ services:
     container_name: HoneyFlorAPI
     ports:
       - "8080:80"
+      - "5001:5001"   # gRPC (só para teste com grpcurl; o Report Service usa a rede interna)
     depends_on:
         sqlserver:
          condition: service_healthy
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:80
+      # Duas portas no Kestrel: REST (HTTP/1.1) e gRPC (HTTP/2 sem TLS / h2c)
+      - Kestrel__Endpoints__Rest__Url=http://+:80
+      - Kestrel__Endpoints__Grpc__Url=http://+:5001
+      - Kestrel__Endpoints__Grpc__Protocols=Http2
       - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
 
   frontend:
