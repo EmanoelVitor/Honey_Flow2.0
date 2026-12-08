@@ -17,12 +17,14 @@ import UserProfile from './pages/UserProfile';
 import ResetPassword from './pages/ResetPassword';
 import AuditLogs from './pages/AuditLogs';
 import ProtectedRoute from './components/ProtectedRoute';
+import { NotificationProvider } from './context/NotificationContext';
 
 import './assets/css/global.css';
 
 function App() {
   return (
     <Router>
+      <NotificationProvider>
       <Routes>
         {/* Rotas Públicas */}
         <Route path="/" element={<Login />} />
@@ -45,6 +47,7 @@ function App() {
         <Route path="/perfil" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
         <Route path="/auditoria" element={<ProtectedRoute><AuditLogs /></ProtectedRoute>} />
       </Routes>
+      </NotificationProvider>
     </Router>
   );
 }

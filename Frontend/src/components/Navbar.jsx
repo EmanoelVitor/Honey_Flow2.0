@@ -5,6 +5,7 @@ import { isAdmin } from '../services/api';
 import '../assets/css/Navbar.css';
 import logo from '../assets/img/logo-hf-lateral.svg';
 import LogoutModal from './LogoutModal';
+import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
     const navigate = useNavigate();
@@ -33,6 +34,7 @@ const Navbar = () => {
                     <img src={logo} alt="HoneyFlow Logo" className="navbar-logo" />
                 </div>
                 <div className="navbar-actions">
+                    <NotificationBell />
                     {isAdmin() && (
                         <button className="navbar-action-btn" onClick={() => navigate('/auditoria')}>
                             <ClipboardList size={20} />
