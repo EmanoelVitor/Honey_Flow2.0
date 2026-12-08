@@ -3,6 +3,7 @@ using BackendApi.Data;
 using BackendApi.Dto.MovimentacaoDTO;
 using BackendApi.Enums;
 using BackendApi.Models;
+using BackendApi.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace BackendApi.Services.MovimentacaoService
@@ -10,10 +11,20 @@ namespace BackendApi.Services.MovimentacaoService
     public class MovimentacaoService : IMovimentacaoService
     {
         private readonly AppDbContext _context;
+        private readonly IEventPublisher _events;
+        private readonly ILogger<MovimentacaoService> _logger;
+        private readonly decimal _limiteEstoqueBaixoKg;
 
-        public MovimentacaoService(AppDbContext context)
+        public MovimentacaoService(
+            AppDbContext context,
+            IEventPublisher events,
+            ILogger<MovimentacaoService> logger,
+            IConfiguration config)
         {
             _context = context;
+            _events = events;
+            _logger = logger;
+            _limiteEstoqueBaixoKg = config.GetValue("Alertas:EstoqueBaixoKg", 5m);
         }
 
         public async Task<Response<string>> CriarMovimentacao(int userId, int apiarioId, MovimentacaoCreateDTO dto)
@@ -141,6 +152,35 @@ namespace BackendApi.Services.MovimentacaoService
                     producao.EstoqueAtualKg -= dto.QuantidadeKg;
                 }
                 await _context.SaveChangesAsync();
+
+                // Eventos de domínio -> RabbitMQ (Notification, Audit)
+                // routing keys: colheita.registrada | venda.registrada | perda.registrada | doacao.registrada
+                var eventType = dto.Tipo switch
+                {
+                    TipoMovimentoMelEnum.Colheita => "colheita.registrada",
+                    TipoMovimentoMelEnum.Venda => "venda.registrada",
+                    TipoMovimentoMelEnum.Perda => "perda.registrada",
+                    _ => "doacao.registrada"
+                };
+                await _events.PublicarSemFalharAsync(DomainEvent.Criar(eventType, userId, new
+                {
+                    apiarioId,
+                    movimentacaoId = movimento.Id,
+                    quantidadeKg = dto.QuantidadeKg,
+                    valor = dto.Valor,
+                    data = dto.Data,
+                    estoqueKg = producao.EstoqueAtualKg
+                }), _logger);
+
+                if (dto.Tipo != TipoMovimentoMelEnum.Colheita && producao.EstoqueAtualKg <= _limiteEstoqueBaixoKg)
+                {
+                    await _events.PublicarSemFalharAsync(DomainEvent.Criar("estoque.baixo", userId, new
+                    {
+                        apiarioId,
+                        estoqueKg = producao.EstoqueAtualKg,
+                        limiteKg = _limiteEstoqueBaixoKg
+                    }), _logger);
+                }
 
                 response.Status = true;
                 response.Mensage = "Movimentação registrada com sucesso.";
