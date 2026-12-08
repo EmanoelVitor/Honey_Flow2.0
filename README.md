@@ -1,111 +1,157 @@
-# Honey Flow
-O Honey Flow é um sistema de gerenciamento de apiários, colmeias e produção de mel. Esta aplicação foi projetada para oferecer uma experiência de gestão intuitiva e responsiva, permitindo que pequenos e médios apicultores monitorem seus apiários, controlem seus estoques e acompanhem vendas e perdas com facilidade.
+# Honey Flow 🐝
 
-O objetivo principal é simplificar o dia a dia da produção melífera, substituindo anotações manuais por uma interface digital que centraliza as informações essenciais para o crescimento do produtor.
-Para acessar nosso manual de uso, [clique aqui.](https://drive.google.com/file/d/1XrOyurh2RvqMk1Qsp84di_o2amaehKIV/view?usp=sharing)
+O Honey Flow é um sistema de gerenciamento de apiários, colmeias e produção de mel. Ele permite que pequenos e médios apicultores monitorem seus apiários, controlem o estoque e acompanhem vendas e perdas.
 
-## Backend API
-Esta API foi construída com foco em escalabilidade, segurança e integridade de dados.
-### Tecnologias Utilizadas
-O projeto utiliza o ecossistema moderno da Microsoft para garantir alta performance:
-* Linguagem: C# 13.0.
-* Framework: .NET 9.0 (ASP.NET Core).
-* Banco de Dados: Microsoft SQL Server.
-* ORM: Entity Framework Core 9.0 (Abordagem Code First).
-* Segurança: Autenticação Stateless com JWT (JSON Web Token).
-* Documentação: Swagger (OpenAPI 3.0).
-### Arquitetura e Padrões
-A aplicação segue o padrão MVC (Model-View-Controller) adaptado para Web API, organizado nas seguintes camadas:
-* Controllers: Gerenciam as requisições HTTP e validam os dados de entrada.
-* Service Layer: Onde reside toda a inteligência e regras de negócio, utilizando interfaces para baixo acoplamento.
-* Data/Models: Representam a persistência e a estrutura do banco de dados.
+Este repositório é o **projeto final de Sistemas Distribuídos**: o sistema original (monólito em .NET + React) foi mantido como **Core** e ganhou **5 microsserviços** ao redor, mais um **API Gateway**, comunicando-se por **REST, gRPC, RabbitMQ e WebSocket**.
 
-Princípios Aplicados:
-* SOLID & DRY: Garantia de código limpo e manutenível.
-* Injeção de Dependência: Uso do contêiner nativo do .NET para gerenciar ciclos de vida (Scoped).
-* Padrão DTO: Desacoplamento das entidades do banco da interface pública para maior segurança.
-* Soft Delete: Exclusão lógica para preservação de dados históricos e auditoria.
-### Estrutura de Diretórios Principal
-```
-BackendApi/
-├── Controllers/ # Endpoints da API
-├── DTO/ # Objetos de transferência de dados
-├── Services/ # Lógica de negócio (Interfaces e Implementações)
-├── Models/ # Entidades do domínio
-├── Data/ # DbContext e Migrations
-└── Enums/ # Tipos enumerados do sistema
-```
-### Segurança (Ownership Validation)
-O sistema implementa uma camada rigorosa de Validação de Propriedade. Através das Claims do token JWT, a API garante que um usuário só possa acessar ou manipular apiários e colmeias que pertençam ao seu próprio ID, mitigando ataques do tipo IDOR.
-### Principais Módulos e Endpoints
-1. Autenticação (/api/Auth)
-    * Registro e Login: Criação de contas com senhas criptografadas (Hash HMACSHA512) e geração de tokens de acesso.
-2. Apiários(/api/Apiario)
-    * Gerenciamento das unidades produtivas.
-    * Destaque: A exclusão de um apiário realiza um Soft Delete em Cascata, desativando automaticamente todas as colmeias vinculadas.
-3. Colmeias (/api/Colmeia)
-    * Controle individual de colônias (ano da rainha, status e vinculação ao apiário).
-4. Movimentação de Mel (/api/Movimentacao)
-    * Registro de Colheita, Venda, Perda e Doação.
-    * Regra de Negócio: O sistema atualiza automaticamente o estoque consolidado e os totais financeiros do apiário a cada operação.
-### Ambiente de Desenvolvimento
-* Pré-requisitos:
-    * Docker instalado e rodando
-* Configuração: As variáveis de ambiente estão definidas em appsettings.Development.json.
-* Banco de Dados: As migrações são aplicadas automaticamente ao iniciar a aplicação.
-* URL Base: HTTPS: https\://localhost:8080
-* Documentação Interativa: Acesse o Swagger em: https\://localhost:8080/swagger/index.html
-## Frontend (React + Vite)
-A interface de usuário foi construída seguindo padrões modernos de desenvolvimento, focando na componentização, segurança das rotas e uma integração fluida com a API RESTful do sistema.
-### Tecnologias Principais
-* Vite + React: Ambiente de desenvolvimento de alta performance.
-* React Router Dom: Gerenciamento de navegação SPA (Single Page Application).
-* CSS Global: Estilização centralizada em assets/css/global.css.
-### Integração com Mapas (Geolocalização)
-Para a visualização espacial dos apiários, o sistema utiliza a biblioteca React Leaflet. Esta integração permite:
-* Visualização Dinâmica: Renderização de mapas interativos baseados em dados do OpenStreetMap.
-* Geolocalização de Apiários: Plotagem de marcadores (Markers) no mapa utilizando as coordenadas (Latitude e Longitude) armazenadas no backend.
-* Interface Intuitiva: Facilita a identificação geográfica de cada unidade produtiva diretamente pelo dashboard.
-### Segurança e Rotas
-A aplicação implementa um componente de ProtectedRoute, que garante que apenas usuários com um Token JWT válido acessem as áreas de gestão.
-Fluxo de Navegação:
-* Público: Login, Recuperação e Reset de Senha.
-* Privado: Dashboard, Cadastros e Relatórios Financeiros/Produção
+Manual de uso: [clique aqui](https://drive.google.com/file/d/1XrOyurh2RvqMk1Qsp84di_o2amaehKIV/view?usp=sharing)
 
+---
 
-***Nota:***  *Por padrão, o Vite roda na porta 5173. O backend já está configurado para aceitar requisições desta origem específica.*
-## Execução com Docker
-O Honey Flow está totalmente conteinerizado, o que garante que a aplicação funcione de forma idêntica em qualquer ambiente, sem a necessidade de instalar dependências locais como o SQL Server ou o SDK do .NET.
+## Arquitetura
 
-### Pré-requisitos
-* Docker Desktop instalado e rodando.
-* Docker Compose habilitado.
-### Como subir a aplicação
-Execute os comandos a baixo no terminal da sua escolha que esteja com o git habilitado.
 ```
-git clone https://github.com/Erc-prog-xD/Honey_Flow.git
-```
-```
-cd Honey_Flow
-```
-Na raiz do projeto, execute o seguinte comando no terminal:
-```
-docker-compose up -d --build
+                         ┌──────────────────────────────┐
+ Navegador (React) ──────▶  API Gateway (YARP) :8080    │
+   REST + WebSocket      └──┬──────┬──────┬──────┬──────┘
+                            │REST  │REST  │REST  │WebSocket
+                            ▼      ▼      ▼      ▼
+                         Core   Report  Clima  Notification
+                      (BackendApi)│      │         ▲
+                            ▲     │gRPC  │REST     │
+                            └─────┘      ▼         │
+                                     Open-Meteo    │
+                                                   │
+   Core ──RabbitMQ (exchange honeyflow.events)──┬──┘
+                                                ├──▶ Email Service ──SMTP──▶ Mailtrap
+                                                └──▶ Audit Service ──▶ banco próprio
 ```
 
-### O que acontece durante esse processo?
-O Docker Compose irá orquestrar três serviços principais:
-* db: Sobe uma instância do SQL Server. As tabelas são criadas automaticamente através das Migrations na inicialização do backend.
-* backend: Compila a API em .NET 9.0 e a expõe na porta 8080.
-* Swagger: Disponível em http\://localhost:8080/swagger
-* frontend: Inicia o servidor Vite com o React, expondo a interface na porta 5173.
-### Variáveis de Ambiente (Docker)
-Caso precise ajustar as portas ou credenciais, verifique o arquivo .env na raiz ou as configurações no docker-compose.yml:
-* DB\_PASSWORD: Senha do SA do SQL Server.
-* JWT\_KEY: Chave de segurança para geração dos tokens.
-* VITE\_API\_URL: URL de comunicação do frontend com a API.
-### Como parar a execução
-Para encerrar todos os serviços e remover os contêineres:
+| Serviço | Pasta | Responsabilidade | Comunicação |
+|---|---|---|---|
+| **API Gateway** | `ApiGateway/` | Entrada única do frontend; roteia, CORS, rate limit | REST + WebSocket (proxy YARP) |
+| **Core** | `BackendApi/` | Regras de negócio: apiários, colmeias, movimentações, autenticação | REST, servidor gRPC, publica no RabbitMQ |
+| **Report Service** | `ReportService/` | Relatórios em PDF/CSV de vendas, perdas e produção | gRPC → Core, REST ← frontend |
+| **Notification Service** | `NotificationService/` | Alertas em tempo real (venda registrada, estoque baixo) | RabbitMQ → WebSocket |
+| **Email Service** | `EmailService/` | E-mail de boas-vindas e recuperação de senha | RabbitMQ → SMTP |
+| **Audit Service** | `AuditService/` | Histórico de tudo que acontece, com banco próprio | RabbitMQ, REST (consulta) |
+| **Clima Service** | `ClimaService/` | Previsão do tempo e sugestão de período de colheita | REST externo (Open-Meteo) |
+| **Frontend** | `Frontend/` | Interface React + Vite | REST/WebSocket via gateway |
+
+### Tecnologias de comunicação
+
+| De → Para | Tecnologia |
+|---|---|
+| Frontend → Gateway → Core / Report / Clima / Audit | HTTP/REST |
+| Gateway → Notification → Frontend | WebSocket |
+| Report → Core | **gRPC** (HTTP/2, contrato em `BackendApi/Protos/relatorio.proto`) |
+| Core → Email / Audit / Notification | **RabbitMQ** (exchange topic `honeyflow.events`) |
+| Clima → Open-Meteo | HTTP/REST externo |
+
+Detalhes de eventos, portas e roteiro da demo: [`docs/INTEGRACAO.md`](docs/INTEGRACAO.md).
+
+---
+
+## Como rodar
+
+**Pré-requisito:** Docker com Docker Compose.
+
+```bash
+git clone https://github.com/EmanoelVitor/Honey_Flow2.0.git
+cd Honey_Flow2.0
+
+cp .env.example .env
+# Edite o .env e preencha JWT_KEY com um texto aleatório de 64+ caracteres.
+# Para gerar:  openssl rand -hex 40
+
+docker compose up -d --build
 ```
-docker-compose down
+
+O primeiro build demora alguns minutos. Depois disso:
+
+| O quê | Endereço |
+|---|---|
+| **Aplicação** | http://localhost:5173 |
+| Status de todos os serviços | http://localhost:8080/gateway/status |
+| Swagger do Core | http://localhost:8081/swagger |
+| Painel do RabbitMQ | http://localhost:15673 (guest / guest) |
+
+**Login padrão (administrador):** `admin@admin.com` / `admin`
+
+> Se a porta 8080 já estiver em uso por outro projeto, pare-o antes (`docker ps` / `docker stop <nome>`).
+
+### Variáveis do `.env`
+
+| Variável | Obrigatória | Uso |
+|---|---|---|
+| `JWT_KEY` | sim | Chave do JWT, compartilhada por Core, Audit, Notification e Clima |
+| `MAILTRAP_USER` / `MAILTRAP_PASS` | não | Credenciais do sandbox Mailtrap para o envio real de e-mails |
+| `AUDIT_DB_PASSWORD` | não | Senha do banco da auditoria (padrão `HoneyAudit@123`) |
+
+### Portas
+
+| Serviço | Porta |
+|---|---|
+| Frontend | 5173 |
+| **API Gateway** | **8080** |
+| Core (REST / gRPC) | 8081 / 5001 |
+| Audit Service | 8082 |
+| Report Service | 8083 |
+| Clima Service | 8084 |
+| RabbitMQ (AMQP / painel) | 5673 / 15673 |
+| SQL Server (Core / Auditoria) | 1433 / 1434 |
+
+As portas dos serviços internos ficam expostas só para teste; o frontend fala apenas com o gateway.
+
+### Parar
+
+```bash
+docker compose down        # para os containers
+docker compose down -v     # também apaga o banco da auditoria
 ```
+
+---
+
+## Demonstração rápida
+
+1. Entre com `admin@admin.com` / `admin` — o sino de notificações conecta via WebSocket.
+2. Cadastre um apiário → notificação **"Apiário criado"**.
+3. Registre uma colheita e uma venda → notificação **"Venda registrada"** (e **"Estoque baixo"** se ficar ≤ 5 kg).
+4. Abra a **Auditoria** (ícone de prancheta) → os eventos aparecem no histórico.
+5. Em **Relatório de Vendas**, clique em **PDF** ou **CSV** → Gateway → Report → gRPC → Core.
+6. No dashboard, o card **Clima e Colheita** mostra a sugestão de período de colheita.
+7. Em "Esqueceu a senha?", o e-mail de recuperação é enviado pelo Email Service (requer Mailtrap no `.env`).
+
+---
+
+## Tecnologias
+
+- **Backend:** C# / .NET 9 (ASP.NET Core), Entity Framework Core 9, SQL Server
+- **Gateway:** YARP (Yet Another Reverse Proxy)
+- **Mensageria:** RabbitMQ (`RabbitMQ.Client`)
+- **gRPC:** `Grpc.AspNetCore` / `Grpc.Net.Client` + Protocol Buffers
+- **PDF:** QuestPDF
+- **Autenticação:** JWT (validado em cada serviço)
+- **Frontend:** React + Vite, React Router, Recharts, React Leaflet
+- **Infra:** Docker e Docker Compose
+
+---
+
+## Organização do repositório
+
+```
+Honey_Flow2.0/
+├── ApiGateway/            API Gateway (YARP)
+├── BackendApi/            Core: API REST, servidor gRPC, publicação de eventos
+├── ReportService/         Relatórios PDF/CSV (cliente gRPC)
+├── NotificationService/   RabbitMQ → WebSocket
+├── EmailService/          RabbitMQ → SMTP
+├── AuditService/          RabbitMQ → banco de auditoria
+├── ClimaService/          Clima e sugestão de colheita
+├── Frontend/              React + Vite
+├── docs/INTEGRACAO.md     Branches, portas, eventos e roteiro da demo
+├── docker-compose.yml
+└── .env.example
+```
+
+Cada serviço tem o próprio `README.md` com endpoints e configuração.
