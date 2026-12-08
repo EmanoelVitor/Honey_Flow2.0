@@ -2,6 +2,7 @@ using BackendApi.Enums;
 using BackendApi.Data;
 using BackendApi.Dto.ApiarioDTO;
 using BackendApi.Models;
+using BackendApi.Messaging;
 using Microsoft.EntityFrameworkCore;
 
 namespace BackendApi.Services.ApiarioService
@@ -9,10 +10,14 @@ namespace BackendApi.Services.ApiarioService
     public class ApiarioService : IApiarioService
     {
         private readonly AppDbContext _context;
+        private readonly IEventPublisher _events;
+        private readonly ILogger<ApiarioService> _logger;
 
-        public ApiarioService(AppDbContext context)
+        public ApiarioService(AppDbContext context, IEventPublisher events, ILogger<ApiarioService> logger)
         {
             _context = context;
+            _events = events;
+            _logger = logger;
         }
 
         // ----------------------------
@@ -60,6 +65,10 @@ namespace BackendApi.Services.ApiarioService
 
                 _context.ProducaoApiarios.Add(producao);
                 await _context.SaveChangesAsync();
+
+                await _events.PublicarSemFalharAsync(
+                    DomainEvent.Criar("apiario.criado", userId, new { apiarioId = apiario.Id, bioma = apiario.Bioma }),
+                    _logger);
 
                 response.Dados = null;
                 response.Mensage = "Operação realizada com sucesso.";
