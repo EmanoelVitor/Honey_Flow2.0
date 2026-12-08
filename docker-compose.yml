@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: HoneyFlorAPI
     ports:
-      - "8080:80"
+      - "8081:80"   # acesso direto (Swagger/debug). O frontend entra pelo gateway na 8080
     depends_on:
         sqlserver:
          condition: service_healthy
@@ -13,6 +13,20 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:80
       - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
+
+  gateway:
+    build:
+      context: ./ApiGateway
+      dockerfile: Dockerfile
+    container_name: HoneyFlowGateway
+    ports:
+      - "8080:80"   # porta única de entrada do frontend (REST + WebSocket)
+    depends_on:
+      - api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      # Endereços dos serviços na rede do compose (sobrescrevem o appsettings.json se precisar)
+      - ReverseProxy__Clusters__core__Destinations__d1__Address=http://api:80/
 
   frontend:
     build:
@@ -22,7 +36,7 @@ services:
     ports:
       - "5173:80"
     depends_on:
-      - api
+      - gateway
 
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
