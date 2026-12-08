@@ -1,4 +1,5 @@
 using BackendApi.Data;
+using BackendApi.Messaging;
 using BackendApi.Services.ApiarioService;
 using BackendApi.Services.AuthService;
 using BackendApi.Services.ColmeiaService;
@@ -25,6 +26,12 @@ builder.Services.AddHttpContextAccessor();
 // -----------------------------------------------------------------------------
 // Serviços próprios da aplicação
 // -----------------------------------------------------------------------------
+// Se RabbitMq:Host estiver configurado, publica no RabbitMQ; senão, só escreve no log (dev local sem broker)
+builder.Services.Configure<RabbitMqSettings>(builder.Configuration.GetSection("RabbitMq"));
+if (!string.IsNullOrWhiteSpace(builder.Configuration["RabbitMq:Host"]))
+    builder.Services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
+else
+    builder.Services.AddSingleton<IEventPublisher, LogEventPublisher>();
 builder.Services.AddScoped<IAuthInterface, AuthService>();
 builder.Services.AddScoped<ISenhaInterface, SenhaService>();
 builder.Services.AddScoped<IApiarioService, ApiarioService>();

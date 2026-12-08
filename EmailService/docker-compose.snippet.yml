@@ -1,0 +1,19 @@
+# Cole dentro de "services:" do docker-compose.yml (Pessoa 1 cria o rabbitmq)
+  email-service:
+    build: ./EmailService
+    depends_on:
+      - rabbitmq
+    environment:
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: ${RABBITMQ_USER:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASS:-guest}
+      Smtp__Host: sandbox.smtp.mailtrap.io
+      Smtp__Port: "2525"
+      Smtp__User: ${MAILTRAP_USER}
+      Smtp__Password: ${MAILTRAP_PASS}
+      Smtp__From: no-reply@honeyflow.com
+
+# Só para você testar enquanto a Pessoa 1 não entrega o RabbitMQ:
+#  rabbitmq:
+#    image: rabbitmq:3-management
+#    ports: ["5672:5672", "15672:15672"]

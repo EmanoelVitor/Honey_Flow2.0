@@ -16,5 +16,9 @@ namespace BackendApi.Models
         public DateTime CreationDate { get; set; } = DateTime.Now;
         public DateTime? DeletionDate { get; set; } = null;
 
+        // Recuperação de senha (guarda só o HASH do token, nunca o token puro)
+        public string? PasswordResetTokenHash { get; set; }
+        public DateTime? PasswordResetExpiresAt { get; set; }
+
     }
 }
