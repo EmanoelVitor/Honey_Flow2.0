@@ -9,6 +9,7 @@ import '../assets/css/Reports.css';
 import Navbar from '../components/Navbar';
 import CustomSelect from '../components/CustomSelect';
 import ToastCenter from '../components/Toast';
+import ExportButtons from '../components/ExportButtons';
 
 // Services
 import { buscarApiarios, buscarGraficoMensal } from '../services/apiarioService';
@@ -117,6 +118,13 @@ const LossReport = () => {
                             <ArrowLeft size={18} />
                             Voltar
                         </button>
+                        <ExportButtons
+                            tipo="perdas"
+                            apiarioId={apiarioId}
+                            ano={ano}
+                            onError={(msg) => showToast(msg, 'error')}
+                            onSuccess={(msg) => showToast(msg, 'success')}
+                        />
                     </div>
                 </div>
 

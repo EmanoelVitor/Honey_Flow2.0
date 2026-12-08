@@ -4,6 +4,8 @@ VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BackendApi", "BackendApi\BackendApi.csproj", "{494E2E43-757D-2D5F-1B51-BF2742664A95}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ReportService", "ReportService\ReportService.csproj", "{7C1D2E64-3B9A-4F1E-9A55-2B6C8D4E1F01}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,6 +16,10 @@ Global
 		{494E2E43-757D-2D5F-1B51-BF2742664A95}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{494E2E43-757D-2D5F-1B51-BF2742664A95}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{494E2E43-757D-2D5F-1B51-BF2742664A95}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7C1D2E64-3B9A-4F1E-9A55-2B6C8D4E1F01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C1D2E64-3B9A-4F1E-9A55-2B6C8D4E1F01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C1D2E64-3B9A-4F1E-9A55-2B6C8D4E1F01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C1D2E64-3B9A-4F1E-9A55-2B6C8D4E1F01}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

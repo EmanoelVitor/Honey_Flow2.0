@@ -8,6 +8,7 @@ import { buscarApiarios, buscarGraficoMensal } from '../services/apiarioService'
 import Navbar from '../components/Navbar';
 import CustomSelect from '../components/CustomSelect';
 import ToastCenter from '../components/Toast';
+import ExportButtons from '../components/ExportButtons';
 
 const SalesReport = () => {
     const navigate = useNavigate();
@@ -125,6 +126,13 @@ const SalesReport = () => {
                             <ArrowLeft size={18} />
                             Voltar
                         </button>
+                        <ExportButtons
+                            tipo="vendas"
+                            apiarioId={apiarioId}
+                            ano={ano}
+                            onError={(msg) => showToast(msg, 'error')}
+                            onSuccess={(msg) => showToast(msg, 'success')}
+                        />
                     </div>
                 </div>
 

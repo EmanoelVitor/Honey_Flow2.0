@@ -1,0 +1,27 @@
+/* Botões de exportação (Report Service) — mesmo "segmento" do botão Voltar */
+.btn-export-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 96px;
+    padding: 12px 20px;
+    background-color: var(--hf-secondary);
+    color: var(--hf-text-main);
+    border-left: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.btn-export-action:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.btn-export-action .spin {
+    animation: export-spin 0.9s linear infinite;
+}
+
+@keyframes export-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
