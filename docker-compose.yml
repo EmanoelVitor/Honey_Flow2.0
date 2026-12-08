@@ -18,7 +18,19 @@ services:
       - RabbitMq__Port=5672
       - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
       - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=Honey_flow_DB;User Id=sa;Password=HoneyFlor@123;TrustServerCertificate=True;
-
+    
+  clima-service:
+    build:
+      context: ./ClimaService
+      dockerfile: Dockerfile
+    container_name: HoneyFlowClima
+    ports:
+      - "8084:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - AppSettings__Token=${JWT_KEY:?defina JWT_KEY no arquivo .env}
+      
   frontend:
     build:
       context: ./Frontend
