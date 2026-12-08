@@ -7,6 +7,8 @@ using ReportService.Services;
 
 // QuestPDF: licença Community (gratuita para projetos acadêmicos / receita < 1M USD)
 QuestPDF.Settings.License = LicenseType.Community;
+// Não aborta o PDF se alguma fonte do container não tiver um caractere (usa o fallback)
+QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = false;
 
 var builder = WebApplication.CreateBuilder(args);
 
